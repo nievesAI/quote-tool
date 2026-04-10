@@ -2,9 +2,10 @@ type Props = {
   title: string;
   subtitle: string;
   airtableUrl: string;
+  showAirtableButton?: boolean;
 };
 
-export function Header({ title, subtitle, airtableUrl }: Props) {
+export function Header({ title, subtitle, airtableUrl, showAirtableButton = true }: Props) {
   return (
     <header className="bg-white">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -15,14 +16,16 @@ export function Header({ title, subtitle, airtableUrl }: Props) {
             </h1>
             <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
           </div>
-          <a
-            href={airtableUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
-          >
-            Edit in Airtable
-          </a>
+          {showAirtableButton ? (
+            <a
+              href={airtableUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
+            >
+              Edit in Airtable
+            </a>
+          ) : null}
         </div>
       </div>
       <div className="h-px w-full bg-slate-200/70" />

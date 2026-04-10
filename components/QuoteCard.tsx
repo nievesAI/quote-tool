@@ -2,17 +2,15 @@
 
 import Image from "next/image";
 import type { QuoteDTO } from "@/lib/types";
-import { formatDate } from "@/lib/ui";
-import { ImagePlaceholderIcon, PencilIcon } from "./icons";
+import { ImagePlaceholderIcon } from "./icons";
 import { StatusBadge } from "./StatusBadge";
 
 type Props = {
   quote: QuoteDTO;
-  airtableRecordUrl: string;
   onOpen: (quote: QuoteDTO) => void;
 };
 
-export function QuoteCard({ quote, airtableRecordUrl, onOpen }: Props) {
+export function QuoteCard({ quote, onOpen }: Props) {
   const cover = quote.imageUrls[0];
   const showPlaceholder = !cover;
 
@@ -22,7 +20,7 @@ export function QuoteCard({ quote, airtableRecordUrl, onOpen }: Props) {
       onClick={() => onOpen(quote)}
       className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-violet-200/60 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-violet-300"
     >
-      <div className="relative h-[200px] w-full bg-slate-100">
+      <div className="relative h-[200px] w-full bg-[#F8F8F8] p-2">
         {showPlaceholder ? (
           <div className="flex h-full items-center justify-center text-slate-400">
             <ImagePlaceholderIcon className="h-10 w-10" />
@@ -32,7 +30,7 @@ export function QuoteCard({ quote, airtableRecordUrl, onOpen }: Props) {
             src={cover}
             alt={quote.productName || "Product image"}
             fill
-            className="object-cover"
+            className="object-contain"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
         )}
@@ -81,20 +79,6 @@ export function QuoteCard({ quote, airtableRecordUrl, onOpen }: Props) {
             <span className="text-slate-500">Lead Time:</span>{" "}
             <span className="font-semibold text-slate-800">{quote.leadTime || "—"}</span>
           </div>
-        </div>
-
-        <div className="mt-auto flex items-center justify-between gap-3 pt-2">
-          <div className="text-xs font-medium text-slate-500">{formatDate(quote.createdTime)}</div>
-          <a
-            href={airtableRecordUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
-            aria-label="Edit in Airtable"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <PencilIcon className="h-5 w-5" />
-          </a>
         </div>
       </div>
     </button>

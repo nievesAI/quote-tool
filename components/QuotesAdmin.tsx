@@ -11,8 +11,6 @@ import { StatusPills } from "./StatusPills";
 
 const AIRTABLE_EDIT_URL = "https://airtable.com/app9WXQjhmG2BvQOO";
 const REFRESH_MS = 30_000;
-const BASE_ID = "app9WXQjhmG2BvQOO";
-const TABLE_ID = "tblTv857o5WTr4lvB";
 
 const STATUS_ORDER = [
   "Order confirmed",
@@ -124,13 +122,14 @@ export function QuotesAdmin() {
     [openId, filtered, quotes]
   );
 
-  const airtableRecordUrl = useCallback((recordId: string) => {
-    return `https://airtable.com/${BASE_ID}/${TABLE_ID}/${recordId}`;
-  }, []);
-
   return (
     <div className="min-h-screen bg-[var(--background)]">
-      <Header title="Sourcing from China" subtitle="Bigbuy & HyperSKU" airtableUrl={AIRTABLE_EDIT_URL} />
+      <Header
+        title="Sourcing from China"
+        subtitle="Bigbuy & HyperSKU"
+        airtableUrl={AIRTABLE_EDIT_URL}
+        showAirtableButton={false}
+      />
 
       <FiltersBar
         query={query}
@@ -181,7 +180,6 @@ export function QuotesAdmin() {
             <QuoteCard
               key={q.id}
               quote={q}
-              airtableRecordUrl={airtableRecordUrl(q.id)}
               onOpen={(qq) => setOpenId(qq.id)}
             />
           ))}
