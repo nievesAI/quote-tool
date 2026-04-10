@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { QuoteDTO } from "@/lib/types";
 import { formatDate, statusLabel } from "@/lib/ui";
@@ -33,9 +34,77 @@ function Section({ title, body }: { title: string; body: string }) {
   );
 }
 
+function Lightbox({
+  imageUrls,
+  index,
+  onClose,
+  onPrev,
+  onNext,
+}: {
+  imageUrls: string[];
+  index: number;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const src = imageUrls[index];
+  if (!src) return null;
+
+  const canNavigate = imageUrls.length > 1;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[9999]" role="dialog" aria-modal="true" aria-label="Image lightbox">
+      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
+      <div className="absolute inset-0 flex items-center justify-center p-4">
+        <div className="relative" onClick={(e) => e.stopPropagation()}>
+          <Image
+            src={src}
+            alt="Image"
+            width={2000}
+            height={2000}
+            className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
+            priority
+          />
+
+          <button
+            type="button"
+            className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow hover:bg-white"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <XIcon className="h-5 w-5" />
+          </button>
+
+          {canNavigate ? (
+            <>
+              <button
+                type="button"
+                className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow hover:bg-white"
+                onClick={onPrev}
+                aria-label="Previous image"
+              >
+                <span className="text-xl font-bold">←</span>
+              </button>
+              <button
+                type="button"
+                className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow hover:bg-white"
+                onClick={onNext}
+                aria-label="Next image"
+              >
+                <span className="text-xl font-bold">→</span>
+              </button>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
   const [active, setActive] = useState(0);
-  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
 
   const images = quote.imageUrls;
@@ -45,7 +114,7 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
   const isWebLink = useMemo(() => /^https?:\/\//i.test(productLink), [productLink]);
 
   const close = useCallback(() => {
-    setIsZoomOpen(false);
+    setLightboxIndex(null);
     setCopied(false);
     onClose();
   }, [onClose]);
@@ -54,13 +123,31 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (isZoomOpen) setIsZoomOpen(false);
+        if (lightboxIndex !== null) setLightboxIndex(null);
         else close();
+        return;
+      }
+      if (lightboxIndex === null) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setLightboxIndex((cur) => {
+          if (cur === null) return cur;
+          const n = images.length;
+          return n ? (cur - 1 + n) % n : cur;
+        });
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setLightboxIndex((cur) => {
+          if (cur === null) return cur;
+          const n = images.length;
+          return n ? (cur + 1) % n : cur;
+        });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, isZoomOpen, close]);
+  }, [open, lightboxIndex, close, images.length]);
 
   useEffect(() => {
     if (open) setActive(0);
@@ -112,8 +199,8 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
                 {activeSrc ? (
                   <button
                     type="button"
-                    className="relative h-full w-full"
-                    onClick={() => setIsZoomOpen(true)}
+                    className="relative h-full w-full cursor-zoom-in"
+                    onClick={() => setLightboxIndex(active)}
                     aria-label="Open image"
                   >
                     <Image
@@ -138,9 +225,9 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
                     <button
                       key={`${src}-${i}`}
                       type="button"
-                      onClick={() => setActive(i)}
+                      onClick={() => setLightboxIndex(i)}
                       className={[
-                        "relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border",
+                        "relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border cursor-zoom-in",
                         i === active ? "border-violet-500 ring-2 ring-violet-200" : "border-slate-200",
                       ].join(" ")}
                       aria-label={`Thumbnail ${i + 1}`}
@@ -148,33 +235,6 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
                       <Image src={src} alt={`Thumbnail ${i + 1}`} fill className="object-cover" sizes="80px" />
                     </button>
                   ))}
-                </div>
-              )}
-
-              {isZoomOpen && activeSrc && (
-                <div className="fixed inset-0 z-[60]">
-                  <div
-                    className="absolute inset-0 bg-black/75"
-                    onClick={() => setIsZoomOpen(false)}
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center p-4">
-                    <div className="relative max-h-[92vh] max-w-[92vw]">
-                      <Image
-                        src={activeSrc}
-                        alt="Zoomed image"
-                        width={1600}
-                        height={1600}
-                        className="max-h-[92vh] w-auto max-w-[92vw] rounded-xl object-contain"
-                      />
-                      <button
-                        type="button"
-                        className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-slate-900 shadow"
-                        onClick={() => setIsZoomOpen(false)}
-                      >
-                        Close
-                      </button>
-                    </div>
-                  </div>
                 </div>
               )}
             </div>
@@ -250,6 +310,28 @@ export function QuoteModal({ quote, open, onClose, onCopyShareLink }: Props) {
           </div>
         </div>
       </div>
+
+      {lightboxIndex !== null && images.length > 0 ? (
+        <Lightbox
+          imageUrls={images}
+          index={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onPrev={() =>
+            setLightboxIndex((cur) => {
+              if (cur === null) return cur;
+              const n = images.length;
+              return n ? (cur - 1 + n) % n : cur;
+            })
+          }
+          onNext={() =>
+            setLightboxIndex((cur) => {
+              if (cur === null) return cur;
+              const n = images.length;
+              return n ? (cur + 1) % n : cur;
+            })
+          }
+        />
+      ) : null}
     </div>
   );
 }
